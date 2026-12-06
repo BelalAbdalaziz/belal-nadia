@@ -238,7 +238,7 @@ html[lang=ar] .dy{letter-spacing:0}
   var auto=!matchMedia("(prefers-reduced-motion: reduce)").matches,run=false,y=0,last=0,idle=null,SPEED=38;
   var ab=document.getElementById("autoBtn");
   function paint(){ab.textContent=auto?"⏸":"▶";ab.setAttribute("aria-label",auto?"Pause auto scroll":"Start auto scroll")}
-  function step(t){if(!run)return;var dt=Math.min(60,t-last)/1000;last=t;var max=document.documentElement.scrollHeight-innerHeight;
+  function step(t){if(!run)return;var dt=Math.min(60,t-last)/1000;if(!(dt>=0))dt=0;last=t;var max=document.documentElement.scrollHeight-innerHeight;
     y+=SPEED*dt;if(y>=max){run=false;return}scrollTo({top:y,behavior:"instant"});requestAnimationFrame(step)}
   function go(){if(!auto||run||B.classList.contains("locked"))return;y=scrollY;run=true;last=performance.now();requestAnimationFrame(step)}
   function halt(){run=false;clearTimeout(idle);idle=setTimeout(go,5000)}
@@ -258,12 +258,12 @@ html[lang=ar] .dy{letter-spacing:0}
   mb.onclick=function(){mOn?musicOff():musicOn()};
 
   var SHEET_URL="https://script.google.com/macros/s/AKfycbw2jToOw-v1aS0qtI24SnGFN14A5kfwGKZh-z2eDaXRKUixdcxSzP-ck24my4X1vo1U/exec";
-  var wl=document.getElementById("wl"),wst=document.getElementById("wst"),pending=[],last=[],sending=false;
+  var wl=document.getElementById("wl"),wst=document.getElementById("wst"),pending=[],lastW=[],sending=false;
   function wishEl(w){var d=document.createElement("div");d.className="wish";var p=document.createElement("p");p.textContent=w.text||"";var n=document.createElement("small");n.textContent="— "+(w.name||"");d.appendChild(p);d.appendChild(n);return d}
   function render(a){wl.textContent="";
     pending.forEach(function(p){if(!a.some(function(x){return x.text===p.text&&x.name===p.name}))wl.appendChild(wishEl(p))});
     a.forEach(function(w){wl.appendChild(wishEl(w))})}
-  function load(){return fetch(SHEET_URL).then(function(r){return r.json()}).then(function(a){if(Array.isArray(a)){last=a;render(a)}}).catch(function(){})}
+  function load(){return fetch(SHEET_URL).then(function(r){return r.json()}).then(function(a){if(Array.isArray(a)){lastW=a;render(a)}}).catch(function(){})}
   load();setInterval(load,30000);
   document.getElementById("wsend").onclick=function(){
     if(sending)return;
@@ -271,7 +271,7 @@ html[lang=ar] .dy{letter-spacing:0}
     if(!n||!t){wst.textContent=lang==="ar"?"من فضلك اكتب اسمك ورسالتك.":"Please add your name and a message.";return}
     var w={name:n,text:t};sending=true;wst.textContent=lang==="ar"?"جارٍ الإرسال...":"Sending...";
     fetch(SHEET_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(w)})
-      .then(function(){pending.unshift(w);render(last);document.getElementById("wt").value="";
+      .then(function(){pending.unshift(w);render(lastW);document.getElementById("wt").value="";
         wst.textContent=lang==="ar"?"شكراً لكم ♥":"Thank you ♥";setTimeout(load,2500)})
       .catch(function(){wst.textContent=lang==="ar"?"تعذر الإرسال، تأكد من الاتصال وحاول مرة أخرى.":"Couldn't send. Check your connection and try again."})
       .then(function(){sending=false});
