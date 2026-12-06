@@ -257,16 +257,25 @@ html[lang=ar] .dy{letter-spacing:0}
   function musicOff(){mOn=false;if(au)au.pause();clearInterval(tmr);if(ctx)ctx.suspend();mb.textContent="🔇"}
   mb.onclick=function(){mOn?musicOff():musicOn()};
 
-  var wl=document.getElementById("wl"),wst=document.getElementById("wst"),store=null;
-  function addWish(w){var d=document.createElement("div");d.className="wish";var p=document.createElement("p");p.textContent=w.text||"";var n=document.createElement("small");n.textContent="— "+(w.name||"");d.appendChild(p);d.appendChild(n);wl.appendChild(d)}
-  try{claude.use("db").then(function(db){store=db;if(!db){return}
-    db.collection("wishes").orderBy("t","desc").limit(60).onSnapshot(function(sn){wl.textContent="";sn.docs.forEach(function(x){addWish(x.data()||{})})},function(){})
-  }).catch(function(){})}catch(e){}
+  var SHEET_URL="https://script.google.com/macros/s/AKfycbw2jToOw-v1aS0qtI24SnGFN14A5kfwGKZh-z2eDaXRKUixdcxSzP-ck24my4X1vo1U/exec";
+  var wl=document.getElementById("wl"),wst=document.getElementById("wst"),pending=[],last=[],sending=false;
+  function wishEl(w){var d=document.createElement("div");d.className="wish";var p=document.createElement("p");p.textContent=w.text||"";var n=document.createElement("small");n.textContent="— "+(w.name||"");d.appendChild(p);d.appendChild(n);return d}
+  function render(a){wl.textContent="";
+    pending.forEach(function(p){if(!a.some(function(x){return x.text===p.text&&x.name===p.name}))wl.appendChild(wishEl(p))});
+    a.forEach(function(w){wl.appendChild(wishEl(w))})}
+  function load(){return fetch(SHEET_URL).then(function(r){return r.json()}).then(function(a){if(Array.isArray(a)){last=a;render(a)}}).catch(function(){})}
+  load();setInterval(load,30000);
   document.getElementById("wsend").onclick=function(){
+    if(sending)return;
     var n=document.getElementById("wn").value.trim().slice(0,40),t=document.getElementById("wt").value.trim().slice(0,300);
     if(!n||!t){wst.textContent=lang==="ar"?"من فضلك اكتب اسمك ورسالتك.":"Please add your name and a message.";return}
-    if(!store){wst.textContent=lang==="ar"?"الإرسال غير متاح الآن.":"Sending isn't available in this view.";return}
-    store.collection("wishes").add({name:n,text:t,t:Date.now()}).then(function(){document.getElementById("wt").value="";wst.textContent=lang==="ar"?"شكراً لكم ♥":"Thank you ♥"}).catch(function(){wst.textContent=lang==="ar"?"تعذر الإرسال.":"Couldn't send. Please try again."})};
+    var w={name:n,text:t};sending=true;wst.textContent=lang==="ar"?"جارٍ الإرسال...":"Sending...";
+    fetch(SHEET_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(w)})
+      .then(function(){pending.unshift(w);render(last);document.getElementById("wt").value="";
+        wst.textContent=lang==="ar"?"شكراً لكم ♥":"Thank you ♥";setTimeout(load,2500)})
+      .catch(function(){wst.textContent=lang==="ar"?"تعذر الإرسال، تأكد من الاتصال وحاول مرة أخرى.":"Couldn't send. Check your connection and try again."})
+      .then(function(){sending=false});
+  };
 
   var AD="٠١٢٣٤٥٦٧٨٩";function nm(n){return lang==="ar"?String(n).replace(/\d/g,function(d){return AD[d]}):String(n)}
   window.buildCal=function(){var g=document.getElementById("calg");if(!g)return;g.textContent="";
